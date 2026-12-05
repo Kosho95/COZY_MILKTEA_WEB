@@ -1,22 +1,21 @@
 <?php
 require_once "db.php";
+header("Content-Type: application/json; charset=UTF-8");
 
 try {
-    // 1. Lấy danh mục
     $stmt_cat = $conn->prepare("SELECT * FROM categories");
     $stmt_cat->execute();
     $categories = $stmt_cat->fetchAll(PDO::FETCH_ASSOC);
 
-    // 2. Lấy danh sách sản phẩm
     $stmt_prod = $conn->prepare("SELECT * FROM products");
     $stmt_prod->execute();
     $products = $stmt_prod->fetchAll(PDO::FETCH_ASSOC);
 
-    // 3. Lấy danh sách topping
     $stmt_top = $conn->prepare("SELECT * FROM toppings");
     $stmt_top->execute();
     $toppings = $stmt_top->fetchAll(PDO::FETCH_ASSOC);
 
+    http_response_code(200);
     echo json_encode([
         "status" => "success",
         "data" => [
@@ -24,7 +23,8 @@ try {
             "products" => $products,
             "toppings" => $toppings
         ]
-    ]);
+    ], JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
-    echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+    http_response_code(500);
+    echo json_encode(["status" => "error", "message" => "Lỗi tải thực đơn từ cơ sở dữ liệu."], JSON_UNESCAPED_UNICODE);
 }

@@ -28,6 +28,8 @@ import {
   ExternalLink
 } from 'lucide-react';
 import {
+  loginAdmin,
+  setAdminToken,
   fetchAdminData,
   updateAdminOrderStatus,
   addAdminProduct,
@@ -105,26 +107,23 @@ export default function AdminDashboard({ onExit, onOpenPrintBill }) {
     showAlert('Đã đồng bộ dữ liệu mới nhất!', 'success');
   };
 
-  // Xử lý đăng nhập Admin
-  const handleAdminLoginSubmit = (e) => {
+  // Xử lý đăng nhập Admin qua Backend API (nhận Token xác thực)
+  const handleAdminLoginSubmit = async (e) => {
     e.preventDefault();
     setLoginError('');
-    const u = adminUsername.trim().toLowerCase();
-    const p = adminPassword.trim();
-
-    if ((u === 'admin' && (p === '123456' || p === 'admin123')) ||
-        (u === 'quanly' && p === '123456') ||
-        (p === '123456')) {
+    const res = await loginAdmin(adminUsername, adminPassword);
+    if (res.status === 'success') {
       setIsAdminLoggedIn(true);
       localStorage.setItem('COZY_ADMIN_SESSION', 'true');
     } else {
-      setLoginError('Sai tài khoản hoặc mật khẩu! (Gợi ý: admin / 123456)');
+      setLoginError(res.message || 'Sai tài khoản hoặc mật khẩu quản trị!');
     }
   };
 
   const handleAdminLogout = () => {
     setIsAdminLoggedIn(false);
     localStorage.removeItem('COZY_ADMIN_SESSION');
+    setAdminToken('');
   };
 
   // Cập nhật trạng thái đơn hàng tức thì

@@ -12,50 +12,49 @@ $phone    = trim($data['phone'] ?? '');
 $password = trim($data['password'] ?? '');
 
 if (empty($phone) || empty($password)) {
+    http_response_code(400);
     echo json_encode([
         'status' => 'error',
         'message' => 'Vui lòng nhập đầy đủ Số điện thoại và Mật khẩu!'
-    ]);
+    ], JSON_UNESCAPED_UNICODE);
     exit();
 }
 
 try {
-    // 1. Tìm tài khoản theo số điện thoại
     $stmt = $conn->prepare("SELECT * FROM users WHERE phone = ?");
     $stmt->execute([$phone]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    // 2. So khớp mật khẩu đã băm (hash) hoặc plain text fallback
     $isMatch = false;
     if ($user) {
         if (password_verify($password, $user['password'])) {
             $isMatch = true;
         } elseif ($password === $user['password']) {
             $isMatch = true;
-            // Tự động nâng cấp hash bcrypt
             $newHash = password_hash($password, PASSWORD_BCRYPT);
             $conn->prepare("UPDATE users SET password = ? WHERE id = ?")->execute([$newHash, $user['id']]);
         }
     }
 
     if ($isMatch) {
-        // Đăng nhập thành công, loại bỏ mật khẩu trước khi trả về app
         unset($user['password']);
+        http_response_code(200);
         echo json_encode([
             'status' => 'success',
             'message' => 'Đăng nhập thành công!',
             'user' => $user
-        ]);
+        ], JSON_UNESCAPED_UNICODE);
     } else {
+        http_response_code(401);
         echo json_encode([
             'status' => 'error',
             'message' => 'Số điện thoại hoặc mật khẩu không chính xác!'
-        ]);
+        ], JSON_UNESCAPED_UNICODE);
     }
 } catch (Exception $e) {
+    http_response_code(500);
     echo json_encode([
         'status' => 'error',
-        'message' => 'Lỗi kết nối: ' . $e->getMessage()
-    ]);
+        'message' => 'Lỗi máy chủ khi đăng nhập.'
+    ], JSON_UNESCAPED_UNICODE);
 }
-?>

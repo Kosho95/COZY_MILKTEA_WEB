@@ -13,40 +13,28 @@ if (isset($_GET['action']) && $_GET['action'] === 'logout') {
 
 $login_error = '';
 
-// Xử lý Đăng nhập Admin
+// Xử lý Đăng nhập Admin (đọc tài khoản từ config.php, không hardcode trong file này)
 if (isset($_POST['action']) && $_POST['action'] === 'admin_login') {
-    $username = trim($_POST['username'] ?? '');
+    $username = strtolower(trim($_POST['username'] ?? ''));
     $password = trim($_POST['password'] ?? '');
 
     $is_authenticated = false;
     $admin_display_name = 'Quản Trị Viên';
 
-    // 1. Kiểm tra tài khoản admin mặc định thuận tiện demo đồ án
-    if (($username === 'admin' && in_array($password, ['123456', 'admin123', 'admin'])) ||
-        ($username === 'quanly' && in_array($password, ['123456', 'admin123']))) {
+    $adminAccounts = $appConfig['admin']['accounts'] ?? [];
+    if (isset($adminAccounts[$username]) && hash_equals((string)$adminAccounts[$username]['password'], $password)) {
         $is_authenticated = true;
-        $admin_display_name = ($username === 'admin') ? 'Quản Trị Viên (Admin)' : 'Quản Lý Cửa Hàng';
-    } else {
-        // 2. Kiểm tra trong database (bảng users)
-        try {
-            $stmt = $conn->prepare('SELECT * FROM users WHERE (phone = ? OR name = ?) LIMIT 1');
-            $stmt->execute([$username, $username]);
-            $user_row = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($user_row && isset($user_row['password'])) {
-                if (password_verify($password, $user_row['password']) || $password === $user_row['password']) {
-                    $is_authenticated = true;
-                    $admin_display_name = $user_row['name'];
-                }
-            }
-        } catch (Exception $e) {}
+        $admin_display_name = $adminAccounts[$username]['name'] ?? $username;
     }
 
     if ($is_authenticated) {
+        session_regenerate_id(true);
         $_SESSION['admin_logged_in'] = true;
         $_SESSION['admin_username'] = $admin_display_name;
         header('Location: admin.php');
         exit;
     } else {
+        http_response_code(401);
         $login_error = 'Tài khoản hoặc mật khẩu quản trị không chính xác!';
     }
 }
@@ -165,20 +153,19 @@ if (empty($_SESSION['admin_logged_in'])) {
             <input type="hidden" name="action" value="admin_login">
             <div class="input-group-custom">
                 <i class="bi bi-person-fill input-icon"></i>
-                <input type="text" name="username" class="form-control" placeholder="Tên đăng nhập admin" required autofocus value="admin">
+                <input type="text" name="username" class="form-control" placeholder="Tên đăng nhập admin" required autofocus>
             </div>
             <div class="input-group-custom">
                 <i class="bi bi-shield-lock-fill input-icon"></i>
-                <input type="password" name="password" class="form-control" placeholder="Mật khẩu quản trị" required value="123456">
+                <input type="password" name="password" class="form-control" placeholder="Mật khẩu quản trị" required>
             </div>
             <button type="submit" class="btn btn-login">
                 <i class="bi bi-box-arrow-in-right me-1"></i> Đăng Nhập Quản Trị
             </button>
         </form>
         <div class="quick-hint">
-            <div class="fw-bold mb-1"><i class="bi bi-info-circle-fill text-warning me-1"></i> Tài khoản quản trị mặc định:</div>
-            <div>• Tài khoản: <strong>admin</strong> | Mật khẩu: <strong>123456</strong> (hoặc <strong>admin123</strong>)</div>
-            <div>• Quản lý: <strong>quanly</strong> | Mật khẩu: <strong>123456</strong></div>
+            <div class="fw-bold mb-1"><i class="bi bi-shield-check text-warning me-1"></i> Bảo mật quản trị:</div>
+            <div>• Vui lòng đăng nhập bằng tài khoản Quản trị viên được cấu hình trong <code>config.php</code>.</div>
         </div>
     </div>
 </div>

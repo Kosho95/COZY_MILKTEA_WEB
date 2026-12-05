@@ -528,13 +528,60 @@ export async function registerUser({ name, phone, password, address }) {
 // CÁC HÀM API QUẢN TRỊ VIÊN (ADMIN DASHBOARD API)
 // ====================================================================
 
+export function getAdminToken() {
+  return localStorage.getItem('COZY_ADMIN_TOKEN') || '';
+}
+
+export function setAdminToken(token) {
+  if (token) {
+    localStorage.setItem('COZY_ADMIN_TOKEN', token);
+  } else {
+    localStorage.removeItem('COZY_ADMIN_TOKEN');
+  }
+}
+
+function getAdminHeaders(extra = {}) {
+  const token = getAdminToken();
+  return {
+    ...extra,
+    ...(token ? { Authorization: `Bearer ${token}`, 'X-Admin-Token': token } : {}),
+  };
+}
+
+// Đăng nhập Admin qua API để nhận Token xác thực
+export async function loginAdmin(username, password) {
+  const baseUrl = getApiBaseUrl();
+  try {
+    const res = await fetch(`${baseUrl}/admin_api.php?action=admin_login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username.trim(), password: password.trim() }),
+      signal: AbortSignal.timeout(5000),
+    });
+    const data = await res.json();
+    if (res.ok && data.status === 'success' && data.token) {
+      setAdminToken(data.token);
+    }
+    return data;
+  } catch (err) {
+    // Fallback Offline khi chưa bật XAMPP (chỉ dùng cho demo cục bộ)
+    const u = username.trim().toLowerCase();
+    const p = password.trim();
+    if ((u === 'admin' || u === 'quanly') && (p === '123456' || p === 'admin123')) {
+      setAdminToken('offline-demo-token');
+      return { status: 'success', message: '(Offline) Đăng nhập quản trị thành công!' };
+    }
+    return { status: 'error', message: 'Không thể kết nối đến máy chủ quản trị.' };
+  }
+}
+
 // Lấy toàn bộ dữ liệu quản trị (Thống kê, Đơn hàng, Món, Topping, Khách hàng)
 export async function fetchAdminData() {
   const baseUrl = getApiBaseUrl();
   try {
     const res = await fetch(`${baseUrl}/admin_api.php?action=get_data`, {
       method: 'GET',
-      headers: { 'Accept': 'application/json' },
+      headers: getAdminHeaders({ 'Accept': 'application/json' }),
       signal: AbortSignal.timeout(6000)
     });
     if (res.ok) {
@@ -606,7 +653,7 @@ export async function updateAdminOrderStatus(orderId, newStatus) {
   try {
     const res = await fetch(`${baseUrl}/admin_api.php`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         action: 'update_order_status',
         order_id: Number(orderId),
@@ -630,7 +677,7 @@ export async function addAdminProduct({ category_id, name, price, image_url, des
   try {
     const res = await fetch(`${baseUrl}/admin_api.php`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         action: 'add_product',
         category_id: Number(category_id),
@@ -656,7 +703,7 @@ export async function deleteAdminProduct(productId) {
   try {
     const res = await fetch(`${baseUrl}/admin_api.php`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         action: 'delete_product',
         product_id: Number(productId)
@@ -678,7 +725,7 @@ export async function addAdminTopping({ name, price }) {
   try {
     const res = await fetch(`${baseUrl}/admin_api.php`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         action: 'add_topping',
         name: name.trim(),
