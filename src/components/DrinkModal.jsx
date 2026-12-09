@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { formatVND } from '../api';
 import FluidButton from '@/components/lightswind/fluid-button';
 import CupVisualizer from './CupVisualizer';
+import { pressable } from '../utils/a11y';
 
 export default function DrinkModal({
   product,
@@ -117,6 +118,7 @@ export default function DrinkModal({
         <button
           type="button"
           onClick={onClose}
+          aria-label="Đóng cửa sổ tùy chỉnh đồ uống"
           style={{
             position: 'absolute',
             top: '16px',
@@ -286,7 +288,10 @@ export default function DrinkModal({
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div
-                  onClick={() => setSelectedSize('M')}
+                  {...pressable(() => setSelectedSize('M'), {
+                    pressed: selectedSize === 'M',
+                    label: 'Size Vừa M, tiêu chuẩn 500ml, cộng 0 đồng'
+                  })}
                   style={{
                     padding: '10px 14px',
                     borderRadius: '8px',
@@ -307,7 +312,10 @@ export default function DrinkModal({
                 </div>
 
                 <div
-                  onClick={() => setSelectedSize('L')}
+                  {...pressable(() => setSelectedSize('L'), {
+                    pressed: selectedSize === 'L',
+                    label: 'Size Lớn L, 700ml, cộng 10.000 đồng'
+                  })}
                   style={{
                     padding: '10px 14px',
                     borderRadius: '8px',
@@ -408,7 +416,10 @@ export default function DrinkModal({
                   return (
                     <div
                       key={top.id || top.name}
-                      onClick={() => handleToggleTopping(top.name)}
+                      {...pressable(() => handleToggleTopping(top.name), {
+                        pressed: isChecked,
+                        label: `Topping ${top.name}, thêm ${formatVND(top.price)}`
+                      })}
                       style={{
                         padding: '9px 12px',
                         borderRadius: '8px',
@@ -496,6 +507,7 @@ export default function DrinkModal({
               <button
                 type="button"
                 onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                aria-label="Giảm số lượng"
                 style={{
                   width: '28px',
                   height: '28px',
@@ -517,6 +529,7 @@ export default function DrinkModal({
               <button
                 type="button"
                 onClick={() => setQuantity(quantity + 1)}
+                aria-label="Tăng số lượng"
                 style={{
                   width: '28px',
                   height: '28px',

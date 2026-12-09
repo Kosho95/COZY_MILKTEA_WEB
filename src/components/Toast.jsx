@@ -52,8 +52,10 @@ export default function Toast({ toast, onClose }) {
         </div>
         <span>{toast.message}</span>
         <motion.button
+          type="button"
           whileTap={{ scale: 0.8 }}
           onClick={onClose}
+          aria-label="Đóng thông báo"
           style={{
             color: 'rgba(255, 255, 255, 0.7)',
             padding: '2px',

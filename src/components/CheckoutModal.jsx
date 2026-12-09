@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2, QrCode, Banknote, MapPin, Phone, User, FileText, ArrowRight, Printer, Sparkles, ShoppingBag, Coffee, Bike } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { formatVND, createNewOrder } from '../api';
+import { pressable } from '../utils/a11y';
 
 export default function CheckoutModal({
   isOpen,
@@ -10,6 +11,7 @@ export default function CheckoutModal({
   discountAmount,
   couponCode,
   currentUser,
+  onOpenLegal,
   onOrderSuccess,
   onOpenTracker,
   onOpenPrintBill
@@ -30,6 +32,9 @@ export default function CheckoutModal({
   const [deliveryAddress, setDeliveryAddress] = useState(savedAddress);
   const [note, setNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('vietqr'); // 'vietqr' hoặc 'cod'
+  const [rememberInfo, setRememberInfo] = useState(() => Boolean(savedPhone || savedName || savedAddress));
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [consentError, setConsentError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderResult, setOrderResult] = useState(null); // { order_id, ... }
 
@@ -92,6 +97,7 @@ export default function CheckoutModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setConsentError('');
 
     if (!customerName.trim() || !customerPhone.trim()) {
       alert('Vui lòng điền Họ tên và Số điện thoại!');
@@ -103,13 +109,24 @@ export default function CheckoutModal({
       return;
     }
 
+    if (!privacyAccepted) {
+      setConsentError('Vui lòng tích đồng ý với Chính sách bảo mật trước khi đặt hàng.');
+      return;
+    }
+
     setIsSubmitting(true);
 
-    // Lưu thông tin khách hàng cho lần sau
-    localStorage.setItem('SAVED_CUSTOMER_NAME', customerName.trim());
-    localStorage.setItem('SAVED_CUSTOMER_PHONE', customerPhone.trim());
-    if (fulfillmentType === 'delivery') {
-      localStorage.setItem('SAVED_CUSTOMER_ADDRESS', deliveryAddress.trim());
+    // Chỉ ghi nhớ thông tin trên thiết bị khi khách chủ động chọn
+    if (rememberInfo) {
+      localStorage.setItem('SAVED_CUSTOMER_NAME', customerName.trim());
+      localStorage.setItem('SAVED_CUSTOMER_PHONE', customerPhone.trim());
+      if (fulfillmentType === 'delivery') {
+        localStorage.setItem('SAVED_CUSTOMER_ADDRESS', deliveryAddress.trim());
+      }
+    } else {
+      localStorage.removeItem('SAVED_CUSTOMER_NAME');
+      localStorage.removeItem('SAVED_CUSTOMER_PHONE');
+      localStorage.removeItem('SAVED_CUSTOMER_ADDRESS');
     }
 
     // Nhận diện địa chỉ và ghi chú theo hình thức nhận món
@@ -133,6 +150,7 @@ export default function CheckoutModal({
       note: `${fulfillmentLabel} ${note.trim() ? note.trim() + ' • ' : ''}${paymentMethod === 'vietqr' ? '[Thanh toán VietQR]' : '[Tiền mặt COD]'}`,
       total_amount: finalTotal,
       discount: discountAmount,
+      coupon_code: couponCode || '',
       cart: cartItems
     };
 
@@ -200,7 +218,9 @@ export default function CheckoutModal({
       >
         {/* Nút đóng */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Đóng cửa sổ thanh toán"
           style={{
             position: 'absolute',
             top: '16px',
@@ -294,7 +314,7 @@ export default function CheckoutModal({
                 }}>
                   <img
                     src={getVietQrUrl(orderResult.order_id, finalTotal)}
-                    alt="VietQR Chuyển Khoản"
+                    alt={`Mã QR thanh toán VietQR cho đơn hàng #${orderResult.order_id}`}
                     style={{ width: '220px', height: '220px', display: 'block' }}
                   />
                 </div>
@@ -407,7 +427,10 @@ export default function CheckoutModal({
                 }}>
                   {/* Option 1: Giao hàng tận nơi */}
                   <div
-                    onClick={() => setFulfillmentType('delivery')}
+                    {...pressable(() => setFulfillmentType('delivery'), {
+                      pressed: fulfillmentType === 'delivery',
+                      label: 'Giao tận nơi, phí giao 15.000đ'
+                    })}
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
@@ -431,7 +454,10 @@ export default function CheckoutModal({
 
                   {/* Option 2: Đến mang đi */}
                   <div
-                    onClick={() => setFulfillmentType('pickup')}
+                    {...pressable(() => setFulfillmentType('pickup'), {
+                      pressed: fulfillmentType === 'pickup',
+                      label: 'Đến mang đi, miễn phí giao'
+                    })}
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
@@ -455,7 +481,10 @@ export default function CheckoutModal({
 
                   {/* Option 3: Uống tại quán */}
                   <div
-                    onClick={() => setFulfillmentType('dinein')}
+                    {...pressable(() => setFulfillmentType('dinein'), {
+                      pressed: fulfillmentType === 'dinein',
+                      label: 'Uống tại quán, phục vụ tại bàn'
+                    })}
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
@@ -640,7 +669,10 @@ export default function CheckoutModal({
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div
-                    onClick={() => setPaymentMethod('vietqr')}
+                    {...pressable(() => setPaymentMethod('vietqr'), {
+                      pressed: paymentMethod === 'vietqr',
+                      label: 'Thanh toán bằng mã VietQR'
+                    })}
                     style={{
                       padding: '12px',
                       borderRadius: 'var(--radius-sm)',
@@ -661,7 +693,10 @@ export default function CheckoutModal({
                   </div>
 
                   <div
-                    onClick={() => setPaymentMethod('cod')}
+                    {...pressable(() => setPaymentMethod('cod'), {
+                      pressed: paymentMethod === 'cod',
+                      label: 'Thanh toán tiền mặt khi nhận món'
+                    })}
                     style={{
                       padding: '12px',
                       borderRadius: 'var(--radius-sm)',
@@ -746,6 +781,68 @@ export default function CheckoutModal({
                     {formatVND(finalTotal)}
                   </span>
                 </div>
+              </div>
+
+              {/* Khai báo mục đích & Đồng ý dữ liệu cá nhân (Nghị định 13) */}
+              <div style={{
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-sm)',
+                backgroundColor: 'var(--bg-surface-soft)',
+                border: '1px solid var(--border-soft)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '9px',
+                fontSize: '12.5px',
+                color: 'var(--text-body)',
+                lineHeight: 1.5
+              }}>
+                <div>
+                  <strong>Mục đích thu thập:</strong> Họ tên, số điện thoại và địa chỉ chỉ dùng để xác nhận, pha chế, giao đơn hàng và hỗ trợ tra cứu/đổi trả.
+                </div>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={rememberInfo}
+                    onChange={(e) => setRememberInfo(e.target.checked)}
+                    style={{ marginTop: '3px', width: '16px', height: '16px', flexShrink: 0 }}
+                  />
+                  <span>Ghi nhớ thông tin giao hàng trên thiết bị này cho lần đặt sau (tùy chọn).</span>
+                </label>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', fontWeight: 600 }}>
+                  <input
+                    type="checkbox"
+                    checked={privacyAccepted}
+                    onChange={(e) => {
+                      setPrivacyAccepted(e.target.checked);
+                      if (e.target.checked) setConsentError('');
+                    }}
+                    style={{ marginTop: '3px', width: '16px', height: '16px', flexShrink: 0 }}
+                  />
+                  <span>
+                    Tôi đồng ý để Cozy Milk Tea xử lý dữ liệu cho đơn hàng này theo{' '}
+                    <button
+                      type="button"
+                      onClick={() => onOpenLegal?.('privacy')}
+                      style={{ color: 'var(--primary-700)', fontWeight: 700, textDecoration: 'underline', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 'inherit' }}
+                    >
+                      Chính sách bảo mật
+                    </button>{' '}
+                    và{' '}
+                    <button
+                      type="button"
+                      onClick={() => onOpenLegal?.('terms')}
+                      style={{ color: 'var(--primary-700)', fontWeight: 700, textDecoration: 'underline', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 'inherit' }}
+                    >
+                      Điều khoản sử dụng
+                    </button>
+                    . <span style={{ color: 'var(--accent-orange)' }}>*</span>
+                  </span>
+                </label>
+                {consentError && (
+                  <div role="alert" style={{ color: '#B42318', fontWeight: 700, fontSize: '12px' }}>
+                    {consentError}
+                  </div>
+                )}
               </div>
             </div>
 

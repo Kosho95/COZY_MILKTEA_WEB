@@ -89,7 +89,9 @@ export default function OrderTrackerModal({
       >
         {/* Nút đóng */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Đóng cửa sổ tra cứu đơn hàng"
           style={{
             position: 'absolute',
             top: '16px',

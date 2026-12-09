@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Plus, Flame, Sparkles, Tag, Heart, Star } from 'lucide-react';
+import { Plus, Flame, Sparkles, Tag, Heart } from 'lucide-react';
 import { formatVND } from '../api';
+import { getReliableDrinkImage } from '../drinkImages';
+import { pressable } from '../utils/a11y';
 import FluidButton from '@/components/lightswind/fluid-button';
 
 export default function ProductCard({ product, categoryName, onSelectProduct }) {
@@ -60,15 +62,14 @@ export default function ProductCard({ product, categoryName, onSelectProduct }) 
   };
 
   const badge = getBadge();
-  const fallbackImg = "https://images.unsplash.com/photo-1558857563-b37cf5b62b1a?w=500";
-
-  const rating = (4.8 + ((id * 7) % 3) / 10).toFixed(1);
-  const salesCount = 450 + (id * 97) % 1200;
+  const fallbackImg = getReliableDrinkImage(product);
 
   return (
     <div
       className="product-card-item"
-      onClick={() => onSelectProduct(product)}
+      {...pressable(() => onSelectProduct(product), {
+        label: `Chọn món ${product.name}, giá từ ${formatVND(product.base_price)}`
+      })}
       style={{
         backgroundColor: 'var(--bg-surface)',
         borderRadius: '16px',
@@ -159,6 +160,8 @@ export default function ProductCard({ product, categoryName, onSelectProduct }) 
         {/* Nút yêu thích */}
         <button
           type="button"
+          aria-label={isFav ? `Bỏ yêu thích ${product.name}` : `Yêu thích ${product.name}`}
+          aria-pressed={isFav}
           onClick={(e) => {
             e.stopPropagation();
             setIsFav(!isFav);
@@ -199,19 +202,18 @@ export default function ProductCard({ product, categoryName, onSelectProduct }) 
         backgroundColor: 'var(--bg-surface)'
       }}>
         <div>
-          {/* Đánh giá & lượt bán */}
+          {/* Thông tin danh mục & ghi chú pha chế trung thực */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             marginBottom: '6px'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Star size={13} color="#F59E0B" fill="#F59E0B" />
-              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-body)' }}>{rating}</span>
-            </div>
+            <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--primary-600)' }}>
+              {categoryName || 'Đồ uống'}
+            </span>
             <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-              Đã bán {salesCount}+
+              Pha mới theo đơn
             </span>
           </div>
 
@@ -271,6 +273,7 @@ export default function ProductCard({ product, categoryName, onSelectProduct }) 
 
           <FluidButton
             variant={meta.fluidVariant}
+            aria-label={`Chọn món ${product.name}`}
             onClick={(e) => {
               e.stopPropagation();
               onSelectProduct(product);

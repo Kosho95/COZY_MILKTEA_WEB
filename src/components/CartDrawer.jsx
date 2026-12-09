@@ -129,10 +129,12 @@ export default function CartDrawer({
               </motion.button>
             )}
             <motion.button
+              type="button"
               whileHover={{ scale: 1.15, rotate: 90 }}
               whileTap={{ scale: 0.9 }}
               transition={{ type: 'spring', stiffness: 450, damping: 18 }}
               onClick={onClose}
+              aria-label="Đóng giỏ hàng"
               style={{
                 width: '34px',
                 height: '34px',
@@ -223,8 +225,10 @@ export default function CartDrawer({
                         {item.name}
                       </h4>
                       <motion.button
+                        type="button"
                         whileTap={{ scale: 0.8 }}
                         onClick={() => onRemoveItem(item.id)}
+                        aria-label={`Xóa ${item.name} khỏi giỏ hàng`}
                         style={{
                           color: 'var(--text-light)',
                           padding: '2px',
@@ -279,8 +283,10 @@ export default function CartDrawer({
                       border: '1px solid var(--border-soft)'
                     }}>
                       <motion.button
+                        type="button"
                         whileTap={{ scale: 0.8 }}
                         onClick={() => onUpdateQuantity(item.id, item.quantity - 1)}
+                        aria-label={`Giảm số lượng ${item.name}`}
                         style={{
                           width: '24px',
                           height: '24px',
@@ -300,8 +306,10 @@ export default function CartDrawer({
                         {item.quantity}
                       </span>
                       <motion.button
+                        type="button"
                         whileTap={{ scale: 0.8 }}
                         onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
+                        aria-label={`Tăng số lượng ${item.name}`}
                         style={{
                           width: '24px',
                           height: '24px',

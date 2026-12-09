@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Search, ShoppingBag, Clock, ExternalLink, Sparkles, X, Coffee, User, ShieldCheck } from 'lucide-react';
 import { formatVND } from '../api';
 import ThemeToggle from './ThemeToggle';
+import { pressable } from '../utils/a11y';
 
 export default function Navbar({
   cartCount,
@@ -40,7 +41,7 @@ export default function Navbar({
         {/* Brand Logo */}
         <div
           style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flexShrink: 0 }}
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          {...pressable(() => window.scrollTo({ top: 0, behavior: 'smooth' }), { label: 'Cozy Milk Tea - Về đầu trang' })}
         >
           <div className="brand-logo-icon" style={{
             width: '42px',
@@ -115,7 +116,9 @@ export default function Navbar({
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
+              aria-label="Xóa từ khóa tìm kiếm"
               style={{
                 position: 'absolute',
                 right: '12px',
@@ -451,7 +454,9 @@ export default function Navbar({
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
+              aria-label="Xóa từ khóa tìm kiếm"
               style={{
                 position: 'absolute',
                 right: '10px',

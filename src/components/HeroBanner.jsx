@@ -118,7 +118,7 @@ export default function HeroBanner({ onApplyCoupon, activeCoupon }) {
                 }}
               >
                 <Zap size={13} color="#52B788" />
-                <span>Giao nhanh 20 phút</span>
+                <span>Giao khoảng 20–30 phút</span>
               </div>
 
               <div
@@ -136,7 +136,7 @@ export default function HeroBanner({ onApplyCoupon, activeCoupon }) {
                 }}
               >
                 <ShieldCheck size={13} color="#F4A261" />
-                <span>100% lá trà mộc tự nhiên</span>
+                <span>Lá trà mộc, ủ mới mỗi ngày</span>
               </div>
 
               <div
@@ -289,6 +289,8 @@ export default function HeroBanner({ onApplyCoupon, activeCoupon }) {
 
                       <button
                         type="button"
+                        onClick={(e) => { e.stopPropagation(); handleApplyCoupon(c.code); }}
+                        aria-label={isApplied ? `Đã áp dụng mã ${c.code}` : `Áp dụng mã ${c.code} (${c.title})`}
                         style={{
                           fontSize: '11.5px',
                           fontWeight: 600,

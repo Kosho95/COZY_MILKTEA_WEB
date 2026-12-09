@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
-import { X, User, Lock, Phone, Gift, Award, LogOut, CheckCircle2, Sparkles, CreditCard, Ticket, ArrowRight, ShieldCheck } from 'lucide-react';
+import { X, User, Lock, Phone, Gift, Award, LogOut, CheckCircle2, Sparkles, CreditCard, Ticket, ArrowRight, ShieldCheck, Trash2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { formatVND, loginUser, registerUser } from '../api';
+import { clearLocalPersonalData } from '../legal/legalContent';
+import { pressable } from '../utils/a11y';
 
 export default function LoginModal({
   isOpen,
   onClose,
   currentUser,
+  onOpenLegal,
   onLogin,
   onLogout,
   onOpenTracker
@@ -19,6 +22,7 @@ export default function LoginModal({
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
 
   // Xử lý Đăng Nhập / Đăng Ký
   const handleSubmit = async (e) => {
@@ -27,6 +31,11 @@ export default function LoginModal({
 
     if (!phone.trim()) {
       setErrorMsg('Vui lòng nhập số điện thoại!');
+      return;
+    }
+
+    if (!privacyAccepted) {
+      setErrorMsg('Vui lòng tích đồng ý với Chính sách bảo mật trước khi tiếp tục!');
       return;
     }
 
@@ -169,7 +178,9 @@ export default function LoginModal({
       >
         {/* Nút đóng */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Đóng cửa sổ tài khoản"
           style={{
             position: 'absolute',
             top: '16px',
@@ -294,10 +305,10 @@ export default function LoginModal({
               </div>
 
               <div
-                onClick={() => {
+                {...pressable(() => {
                   onClose();
                   onOpenTracker && onOpenTracker(currentUser.phone);
-                }}
+                }, { label: `Xem đơn hàng đã đặt của số ${currentUser.phone}` })}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -320,30 +331,81 @@ export default function LoginModal({
               </div>
             </div>
 
-            {/* Nút Đăng Xuất */}
-            <button
-              onClick={() => {
-                onLogout();
-                onClose();
-              }}
-              style={{
-                width: '100%',
-                padding: '11px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: 'var(--bg-surface-soft)',
-                color: 'var(--accent-orange)',
-                border: '1px solid var(--border-soft)',
-                fontSize: '13px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px'
-              }}
-            >
-              <LogOut size={16} />
-              <span>Đăng Xuất Tài Khoản</span>
-            </button>
+            {/* Nút Đăng Xuất & Quyền xóa dữ liệu (Nghị định 13) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  onLogout();
+                  onClose();
+                }}
+                style={{
+                  width: '100%',
+                  padding: '11px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'var(--bg-surface-soft)',
+                  color: 'var(--primary-700)',
+                  border: '1px solid var(--border-soft)',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  cursor: 'pointer'
+                }}
+              >
+                <LogOut size={16} aria-hidden="true" />
+                <span>Đăng Xuất Tài Khoản</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!window.confirm('Xóa thông tin tài khoản, giỏ hàng và thông tin giao hàng lưu trên thiết bị này?')) return;
+                  clearLocalPersonalData();
+                  onLogout();
+                  onClose();
+                }}
+                style={{
+                  width: '100%',
+                  padding: '10px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'transparent',
+                  color: '#B42318',
+                  border: '1px solid rgba(180, 35, 24, 0.35)',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  cursor: 'pointer'
+                }}
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                <span>Xóa dữ liệu cá nhân trên thiết bị này</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenLegal?.('privacy');
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  fontSize: '12px',
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                  padding: '4px'
+                }}
+              >
+                Xem quyền của bạn & cách yêu cầu xóa dữ liệu trên máy chủ
+              </button>
+            </div>
           </div>
         ) : (
           /* FORM ĐĂNG NHẬP / ĐĂNG KÝ */
@@ -446,6 +508,47 @@ export default function LoginModal({
                 </div>
               </div>
 
+              <div style={{
+                fontSize: '12px',
+                color: 'var(--text-body)',
+                backgroundColor: 'var(--bg-surface-soft)',
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border-light)',
+                lineHeight: 1.5
+              }}>
+                <div style={{ marginBottom: '6px' }}>
+                  <strong>Mục đích thu thập:</strong> Tên và số điện thoại dùng để định danh tài khoản thành viên, tích điểm và tra cứu đơn hàng.
+                </div>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', fontWeight: 600 }}>
+                  <input
+                    type="checkbox"
+                    checked={privacyAccepted}
+                    onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                    style={{ marginTop: '2px', width: '16px', height: '16px', flexShrink: 0 }}
+                  />
+                  <span>
+                    Tôi đồng ý với{' '}
+                    <button
+                      type="button"
+                      onClick={() => { onClose(); onOpenLegal?.('privacy'); }}
+                      style={{ color: 'var(--primary-700)', fontWeight: 700, textDecoration: 'underline', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 'inherit' }}
+                    >
+                      Chính sách bảo mật
+                    </button>{' '}
+                    &{' '}
+                    <button
+                      type="button"
+                      onClick={() => { onClose(); onOpenLegal?.('terms'); }}
+                      style={{ color: 'var(--primary-700)', fontWeight: 700, textDecoration: 'underline', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 'inherit' }}
+                    >
+                      Điều khoản sử dụng
+                    </button>
+                    . <span style={{ color: 'var(--accent-orange)' }}>*</span>
+                  </span>
+                </label>
+              </div>
+
               <button
                 type="submit"
                 disabled={loading}
@@ -493,22 +596,24 @@ export default function LoginModal({
               {isRegisterMode ? (
                 <>
                   Đã có tài khoản?{' '}
-                  <span
+                  <button
+                    type="button"
                     onClick={() => { setIsRegisterMode(false); setErrorMsg(''); }}
-                    style={{ color: 'var(--primary-700)', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
+                    style={{ color: 'var(--primary-700)', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, fontSize: 'inherit' }}
                   >
                     Đăng nhập ngay
-                  </span>
+                  </button>
                 </>
               ) : (
                 <>
                   Chưa có tài khoản?{' '}
-                  <span
+                  <button
+                    type="button"
                     onClick={() => { setIsRegisterMode(true); setErrorMsg(''); }}
-                    style={{ color: 'var(--primary-700)', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
+                    style={{ color: 'var(--primary-700)', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, fontSize: 'inherit' }}
                   >
                     Đăng ký nhận 1 ly Free
-                  </span>
+                  </button>
                 </>
               )}
             </div>

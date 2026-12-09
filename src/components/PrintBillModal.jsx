@@ -89,7 +89,9 @@ export default function PrintBillModal({ isOpen, onClose, orderData }) {
           </button>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Đóng cửa sổ in hóa đơn"
             style={{
               width: '30px',
               height: '30px',

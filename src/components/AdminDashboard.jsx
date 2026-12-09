@@ -654,7 +654,9 @@ export default function AdminDashboard({ onExit, onOpenPrintBill }) {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <button
+              type="button"
               onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
+              aria-label={isMobileSidebarOpen ? 'Đóng menu quản trị' : 'Mở menu quản trị'}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -1461,7 +1463,9 @@ export default function AdminDashboard({ onExit, onOpenPrintBill }) {
                           </div>
 
                           <button
+                            type="button"
                             onClick={() => handleDeleteProduct(prod.id, prod.name)}
+                            aria-label={`Xóa món ${prod.name}`}
                             style={{
                               padding: '6px',
                               borderRadius: '6px',

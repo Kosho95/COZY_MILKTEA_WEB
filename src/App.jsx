@@ -19,6 +19,11 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { flyBobaToCart } from './utils/cartAnimation';
 
+import LegalModal from './components/LegalModal';
+import CookieNotice from './components/CookieNotice';
+import { LEGAL_DOCS, findLegalDoc, BUSINESS } from './legal/legalContent';
+import { pressable } from './utils/a11y';
+
 gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
@@ -49,6 +54,33 @@ export default function App() {
     }
   });
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+
+  // Trang pháp lý (mở bằng link footer hoặc URL dạng #chinh-sach-bao-mat)
+  const [legalDocId, setLegalDocId] = useState(() => {
+    const slug = window.location.hash.replace('#', '');
+    return findLegalDoc(slug)?.id || null;
+  });
+
+  const openLegal = (id) => {
+    const doc = findLegalDoc(id);
+    if (!doc) return;
+    setLegalDocId(doc.id);
+    window.history.replaceState(null, '', `#${doc.slug}`);
+  };
+
+  const closeLegal = () => {
+    setLegalDocId(null);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  };
+
+  useEffect(() => {
+    const onHash = () => {
+      const doc = findLegalDoc(window.location.hash.replace('#', ''));
+      if (doc) setLegalDocId(doc.id);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   // State Dữ liệu Menu & Danh mục
   const [categories, setCategories] = useState([]);
@@ -148,8 +180,25 @@ export default function App() {
     isCheckoutOpen ||
     isTrackerOpen ||
     isLoginOpen ||
-    printBillOrder
+    printBillOrder ||
+    legalDocId
   );
+
+  // Phím Esc đóng cửa sổ đang mở trên cùng (hỗ trợ người dùng bàn phím)
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (legalDocId) return closeLegal();
+      if (printBillOrder) return setPrintBillOrder(null);
+      if (isCheckoutOpen) return setIsCheckoutOpen(false);
+      if (isTrackerOpen) return setIsTrackerOpen(false);
+      if (isLoginOpen) return setIsLoginOpen(false);
+      if (selectedProduct) return setSelectedProduct(null);
+      if (isCartOpen) return setIsCartOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [legalDocId, printBillOrder, isCheckoutOpen, isTrackerOpen, isLoginOpen, selectedProduct, isCartOpen]);
 
   useEffect(() => {
     if (isAnyModalOpen) {
@@ -668,6 +717,7 @@ export default function App() {
           discountAmount={discountAmount}
           couponCode={couponCode}
           currentUser={currentUser}
+          onOpenLegal={openLegal}
           onOrderSuccess={() => {
             setCartItems([]);
             setCouponCode('');
@@ -699,6 +749,7 @@ export default function App() {
           isOpen={isLoginOpen}
           onClose={() => setIsLoginOpen(false)}
           currentUser={currentUser}
+          onOpenLegal={openLegal}
           onLogin={(u) => {
             setCurrentUser(u);
             setToast({ message: `Chào mừng ${u.name} đến với Cozy Milk Tea! 🧋` });
@@ -715,6 +766,22 @@ export default function App() {
 
         {/* 11. TOAST NOTIFICATION TRƯỢT NHẸ */}
         <Toast toast={toast} onClose={() => setToast(null)} />
+
+        {/* TRANG PHÁP LÝ & THÔNG BÁO COOKIE */}
+        {legalDocId && (
+          <LegalModal
+            docId={legalDocId}
+            onClose={closeLegal}
+            onChangeDoc={openLegal}
+            onDeletedLocalData={() => {
+              setCurrentUser(null);
+              setCartItems([]);
+              setCouponCode('');
+              setToast({ message: 'Đã xóa dữ liệu cá nhân trên thiết bị này.' });
+            }}
+          />
+        )}
+        <CookieNotice onOpenPolicy={() => openLegal('cookie')} />
 
         {/* 12. FOOTER NÂU CÀ PHÊ & CACAO SANG TRỌNG ĐẬM ĐÀ */}
         <footer style={{
@@ -750,7 +817,7 @@ export default function App() {
                   </div>
                   <div>
                     <span style={{ fontSize: '19px', fontWeight: 900, color: '#FFFFFF', letterSpacing: '-0.01em', display: 'block' }}>
-                      Cozy Tea & Coffee
+                      Cozy Milk Tea
                     </span>
                     <span style={{ fontSize: '12px', color: '#F4A261', fontWeight: 700 }}>
                       Hương vị đậm đà • Pha chế tươi mới
@@ -786,7 +853,7 @@ export default function App() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '11px', fontSize: '13px', color: '#EFEBE9' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span style={{ width: '24px', height: '24px', borderRadius: '50%', backgroundColor: 'rgba(45, 106, 79, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>🍃</span>
-                    <span><strong>100% Trà lá sạch</strong> ủ mới trong ngày</span>
+                    <span><strong>Trà lá</strong> ủ mới trong ngày</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span style={{ width: '24px', height: '24px', borderRadius: '50%', backgroundColor: 'rgba(224, 122, 95, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>🥛</span>
@@ -798,7 +865,7 @@ export default function App() {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span style={{ width: '24px', height: '24px', borderRadius: '50%', backgroundColor: 'rgba(244, 162, 97, 0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>🛵</span>
-                    <span><strong>Giao siêu tốc</strong> giữ trọn độ mát lạnh</span>
+                    <span><strong>Giao khoảng 20–30 phút</strong> trong khu vực Trảng Bom</span>
                   </div>
                 </div>
               </div>
@@ -900,15 +967,21 @@ export default function App() {
               color: '#BCAAA4'
             }}>
               <div>
-                © 2026 Cozy Tea & Coffee • Dự án Lập trình Mobile & Web • Nguyễn Quốc Thái
+                © 2026 {BUSINESS.name} • {BUSINESS.owner} • Hotline {BUSINESS.hotline} ({BUSINESS.hours})
+                <div style={{ fontSize: '11.5px', marginTop: '4px' }}>{BUSINESS.legalStatus} Ảnh đồ uống là ảnh minh họa từ Pexels / Unsplash.</div>
               </div>
-              <div style={{ display: 'flex', gap: '16px' }}>
-                <span>Freeship từ 50K</span>
-                <span>•</span>
-                <span>Đổi trả nếu không hài lòng</span>
-                <span>•</span>
-                <span>Hotline 24/7</span>
-              </div>
+              <nav aria-label="Thông tin pháp lý" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
+                {LEGAL_DOCS.map((d) => (
+                  <a
+                    key={d.id}
+                    href={`#${d.slug}`}
+                    onClick={(e) => { e.preventDefault(); openLegal(d.id); }}
+                    style={{ color: '#EFEBE9', textDecoration: 'underline', fontWeight: 600 }}
+                  >
+                    {d.title}
+                  </a>
+                ))}
+              </nav>
             </div>
           </div>
         </footer>
@@ -917,7 +990,7 @@ export default function App() {
         {cartCount > 0 && !isAdminMode && (
           <div
             className="mobile-bottom-cart-bar"
-            onClick={() => setIsCartOpen(true)}
+            {...pressable(() => setIsCartOpen(true), { label: `Mở giỏ hàng: ${cartCount} ly, ${formatVND(cartTotal)}` })}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div style={{
@@ -972,6 +1045,7 @@ export default function App() {
               transition={{ duration: 0.2 }}
               onClick={() => lenisRef.current?.scrollTo(0, { duration: 1.2 })}
               title="Cuộn lên đầu trang"
+              aria-label="Cuộn lên đầu trang"
               style={{
                 position: 'fixed',
                 bottom: '28px',
