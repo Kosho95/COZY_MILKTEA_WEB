@@ -69,6 +69,7 @@ export default function LegalModal({ docId, onClose, onChangeDoc, onDeletedLocal
           gap: '12px',
           padding: '18px 20px 12px',
           borderBottom: '1px solid var(--border-light)',
+          flexShrink: 0,
         }}>
           <div>
             <h2 id="legal-title" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-dark)' }}>
@@ -106,10 +107,12 @@ export default function LegalModal({ docId, onClose, onChangeDoc, onDeletedLocal
           aria-label="Các trang pháp lý"
           style={{
             display: 'flex',
-            gap: '6px',
-            padding: '10px 20px',
-            overflowX: 'auto',
+            flexWrap: 'wrap',
+            flexShrink: 0,
+            gap: '8px',
+            padding: '12px 20px',
             borderBottom: '1px solid var(--border-light)',
+            backgroundColor: 'var(--bg-surface)',
           }}
         >
           {LEGAL_DOCS.map((d) => {
@@ -143,7 +146,15 @@ export default function LegalModal({ docId, onClose, onChangeDoc, onDeletedLocal
           ref={contentRef}
           role="tabpanel"
           data-lenis-prevent
-          style={{ padding: '18px 20px 24px', overflowY: 'auto', fontSize: '14px', lineHeight: 1.65 }}
+          style={{
+            flex: 1,
+            minHeight: 0,
+            padding: '18px 20px 24px',
+            overflowY: 'auto',
+            overscrollBehavior: 'contain',
+            fontSize: '14px',
+            lineHeight: 1.65,
+          }}
         >
           <p style={{ marginBottom: '16px', color: 'var(--text-body)' }}>{doc.intro}</p>
 

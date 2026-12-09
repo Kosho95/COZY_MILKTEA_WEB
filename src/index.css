@@ -403,44 +403,33 @@ a {
 @media (max-width: 768px) {
   .drink-modal-box {
     flex-direction: column !important;
-    max-height: 94vh !important;
-    width: 95% !important;
+    max-height: 92vh !important;
+    width: 96% !important;
   }
   .drink-modal-left {
     width: 100% !important;
-    padding: 14px 16px !important;
-    flex-direction: row !important;
-    gap: 14px !important;
+    min-width: 0 !important;
+    padding: 14px 16px 12px !important;
+    flex-direction: column !important;
+    gap: 6px !important;
     align-items: center !important;
-    justifyContent: flex-start !important;
+    justify-content: center !important;
     border-right: none !important;
     border-bottom: 1px solid var(--border-light) !important;
     flex-shrink: 0 !important;
   }
   .drink-modal-left .drink-img-box {
-    width: 70px !important;
-    height: 70px !important;
-    margin-bottom: 0 !important;
+    width: 110px !important;
+    height: 110px !important;
+    margin-bottom: 8px !important;
     flex-shrink: 0 !important;
   }
-  .drink-modal-left .drink-text-box {
-    text-align: left !important;
-    min-width: 0 !important;
-  }
-  .drink-modal-left h3 {
-    font-size: 15px !important;
+  .drink-modal-left h2 {
+    font-size: 16px !important;
     margin-bottom: 2px !important;
-    text-align: left !important;
+    text-align: center !important;
   }
   .drink-modal-left p {
-    font-size: 12px !important;
-    padding: 0 !important;
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .drink-modal-left .drink-tag {
     display: none !important;
   }
   .drink-modal-right {

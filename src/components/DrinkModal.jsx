@@ -12,14 +12,16 @@ export default function DrinkModal({
   onClose,
   onAddToCart
 }) {
-  if (!product) return null;
-
   const [selectedSize, setSelectedSize] = useState('M'); // 'M' hoặc 'L'
   const [selectedSugar, setSelectedSugar] = useState('100%');
-  const [selectedIce, setSelectedIce] = useState('100%');
+  const [selectedIce, setSelectedIce] = useState('100% đá');
   const [selectedToppings, setSelectedToppings] = useState([]);
   const [itemNote, setItemNote] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const [imgErr, setImgErr] = useState(false);
+  const [previewMode, setPreviewMode] = useState('cup'); // 'cup' | 'photo'
+
+  if (!product) return null;
 
   // Phụ thu theo Size
   const sizePrice = selectedSize === 'L' ? 10000 : 0;
@@ -65,8 +67,6 @@ export default function DrinkModal({
   const sugarLevels = ['0%', '30%', '50%', '70%', '100%'];
   const iceLevels = ['Không đá', '30% đá', '50% đá', '100% đá'];
 
-  const [imgErr, setImgErr] = useState(false);
-  const [previewMode, setPreviewMode] = useState('cup'); // 'cup' | 'photo'
   const fallbackImg = "https://images.unsplash.com/photo-1558857563-b37cf5b62b1a?w=500";
 
   return (

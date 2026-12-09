@@ -781,7 +781,9 @@ export default function App() {
             }}
           />
         )}
-        <CookieNotice onOpenPolicy={() => openLegal('cookie')} />
+        {!isAnyModalOpen && (
+          <CookieNotice onOpenPolicy={() => openLegal('cookie')} hasMobileCartBar={cartCount > 0} />
+        )}
 
         {/* 12. FOOTER NÂU CÀ PHÊ & CACAO SANG TRỌNG ĐẬM ĐÀ */}
         <footer style={{

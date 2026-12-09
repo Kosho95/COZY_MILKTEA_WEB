@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 const ACK_KEY = 'COZY_COOKIE_NOTICE_ACK';
 
-export default function CookieNotice({ onOpenPolicy }) {
+export default function CookieNotice({ onOpenPolicy, hasMobileCartBar = false }) {
   const [visible, setVisible] = useState(() => {
     try {
       return localStorage.getItem(ACK_KEY) !== '1';
@@ -30,17 +30,17 @@ export default function CookieNotice({ onOpenPolicy }) {
         position: 'fixed',
         left: '16px',
         right: '16px',
-        bottom: '16px',
-        maxWidth: '460px',
-        zIndex: 150,
+        bottom: hasMobileCartBar ? '86px' : '16px',
+        maxWidth: '400px',
+        zIndex: 45,
         backgroundColor: 'var(--bg-surface)',
         color: 'var(--text-body)',
         border: '1px solid var(--border-soft)',
         borderRadius: '14px',
-        padding: '14px 16px',
-        boxShadow: '0 12px 32px rgba(38, 23, 19, 0.22)',
-        fontSize: '13px',
-        lineHeight: 1.55,
+        padding: '12px 14px',
+        boxShadow: '0 10px 28px rgba(38, 23, 19, 0.18)',
+        fontSize: '12.5px',
+        lineHeight: 1.5,
       }}
     >
       <p style={{ marginBottom: '10px' }}>
