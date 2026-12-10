@@ -231,6 +231,65 @@ if ($action === 'add_product') {
     }
 }
 
+// 3B. CẬP NHẬT MÓN (SỬA TÊN, GIÁ, DANH MỤC, ẢNH, MÔ TẢ)
+if ($action === 'update_product') {
+    $product_id = intval($input['product_id'] ?? 0);
+    $category_id = intval($input['category_id'] ?? 0);
+    $name = trim($input['name'] ?? '');
+    $price = floatval($input['price'] ?? 0);
+    $image_url = trim($input['image_url'] ?? '');
+    $description = trim($input['description'] ?? '');
+
+    if ($product_id <= 0 || empty($name) || $price <= 0) {
+        http_response_code(400);
+        echo json_encode(["status" => "error", "message" => "Mã món, tên món hoặc giá tiền không hợp lệ!"], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    try {
+        $checkStmt = $conn->prepare("SELECT id FROM products WHERE id = ?");
+        $checkStmt->execute([$product_id]);
+        if (!$checkStmt->fetch()) {
+            http_response_code(404);
+            echo json_encode(["status" => "error", "message" => "Không tìm thấy món #$product_id để cập nhật."], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $cols_stmt = $conn->query("DESCRIBE products");
+        $prod_cols = $cols_stmt->fetchAll(PDO::FETCH_COLUMN);
+
+        $price_col = 'base_price';
+        foreach (['base_price', 'price', 'product_price', 'gia'] as $p_cand) {
+            if (in_array($p_cand, $prod_cols)) { $price_col = $p_cand; break; }
+        }
+
+        $img_col = 'image_url';
+        foreach (['image_url', 'image', 'img', 'thumbnail'] as $i_cand) {
+            if (in_array($i_cand, $prod_cols)) { $img_col = $i_cand; break; }
+        }
+
+        $has_desc = in_array('description', $prod_cols);
+
+        if ($has_desc) {
+            $sql = "UPDATE products SET category_id = ?, name = ?, {$price_col} = ?, {$img_col} = ?, description = ? WHERE id = ?";
+            $stmt = $conn->prepare($sql);
+            $stmt->execute([$category_id, $name, $price, $image_url, $description, $product_id]);
+        } else {
+            $sql = "UPDATE products SET category_id = ?, name = ?, {$price_col} = ?, {$img_col} = ? WHERE id = ?";
+            $stmt = $conn->prepare($sql);
+            $stmt->execute([$category_id, $name, $price, $image_url, $product_id]);
+        }
+
+        http_response_code(200);
+        echo json_encode(["status" => "success", "message" => "Đã cập nhật món '$name' thành công!"], JSON_UNESCAPED_UNICODE);
+        exit;
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(["status" => "error", "message" => "Lỗi cập nhật món."], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
+
 // 4. XÓA MÓN
 if ($action === 'delete_product') {
     $del_id = intval($input['product_id'] ?? 0);

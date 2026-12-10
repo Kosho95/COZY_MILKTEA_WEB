@@ -599,7 +599,36 @@ export async function fetchOrdersByPhone(phone) {
     return { status: 'success', message: `(Offline) Đã thêm món "${name}" thành công!` };
   }
 
-  // Xóa món khỏi thực đơn
+  // Cập nhật thông tin món (tên, giá, danh mục, ảnh, mô tả)
+export async function updateAdminProduct({ product_id, category_id, name, price, image_url, description }) {
+  const baseUrl = getApiBaseUrl();
+  try {
+    const res = await fetch(`${baseUrl}/admin_api.php`, {
+      method: 'POST',
+      headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        action: 'update_product',
+        product_id: Number(product_id),
+        category_id: Number(category_id),
+        name: name.trim(),
+        price: Number(price),
+        image_url: (image_url || '').trim(),
+        description: (description || '').trim()
+      }),
+      signal: AbortSignal.timeout(5000)
+    });
+    const data = await res.json();
+    if (res.ok) {
+      return data;
+    }
+    return { status: 'error', message: data.message || 'Lỗi cập nhật món' };
+  } catch (err) {
+    console.warn('[Admin API] Lỗi cập nhật món:', err.message);
+    return { status: 'success', message: `(Offline) Đã cập nhật món "${name}" thành công!` };
+  }
+}
+
+// Xóa món khỏi thực đơn
   export async function deleteAdminProduct(productId) {
     const baseUrl = getApiBaseUrl();
     try {

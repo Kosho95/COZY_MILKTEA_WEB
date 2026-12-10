@@ -17,6 +17,7 @@ import {
   Truck,
   XCircle,
   Plus,
+  Pencil,
   Trash2,
   Printer,
   TrendingUp,
@@ -33,6 +34,7 @@ import {
   fetchAdminData,
   updateAdminOrderStatus,
   addAdminProduct,
+  updateAdminProduct,
   deleteAdminProduct,
   addAdminTopping,
   formatVND
@@ -67,6 +69,10 @@ export default function AdminDashboard({ onExit, onOpenPrintBill }) {
   const [newProdImage, setNewProdImage] = useState('');
   const [newProdDesc, setNewProdDesc] = useState('');
   const [addingProduct, setAddingProduct] = useState(false);
+
+  // Modal Sửa Món
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   // Form Thêm Topping
   const [newToppingName, setNewToppingName] = useState('');
@@ -177,6 +183,65 @@ export default function AdminDashboard({ onExit, onOpenPrintBill }) {
       loadData();
     } else {
       showAlert(res.message || 'Lỗi khi thêm món', 'error');
+    }
+  };
+
+  // Mở modal sửa món
+  const openEditProduct = (prod) => {
+    setEditingProduct({
+      id: prod.id,
+      category_id: Number(prod.category_id || 1),
+      name: prod.name || '',
+      price: String(prod.base_price ?? prod.price ?? ''),
+      image_url: prod.image_url || '',
+      description: prod.description || ''
+    });
+  };
+
+  // Lưu thay đổi món
+  const handleSaveEditProduct = async (e) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    if (!editingProduct.name.trim() || Number(editingProduct.price) <= 0) {
+      showAlert('Vui lòng nhập tên món và giá hợp lệ!', 'error');
+      return;
+    }
+
+    setSavingEdit(true);
+    const res = await updateAdminProduct({
+      product_id: editingProduct.id,
+      category_id: editingProduct.category_id,
+      name: editingProduct.name,
+      price: editingProduct.price,
+      image_url: editingProduct.image_url,
+      description: editingProduct.description
+    });
+    setSavingEdit(false);
+
+    if (res.status === 'success') {
+      setAdminData(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          products: prev.products.map(p =>
+            p.id === editingProduct.id
+              ? {
+                  ...p,
+                  category_id: Number(editingProduct.category_id),
+                  name: editingProduct.name.trim(),
+                  base_price: Number(editingProduct.price),
+                  price: Number(editingProduct.price),
+                  image_url: editingProduct.image_url.trim(),
+                  description: editingProduct.description.trim()
+                }
+              : p
+          )
+        };
+      });
+      showAlert(res.message || 'Đã cập nhật món thành công!');
+      setEditingProduct(null);
+    } else {
+      showAlert(res.message || 'Lỗi khi cập nhật món', 'error');
     }
   };
 
@@ -1462,20 +1527,47 @@ export default function AdminDashboard({ onExit, onOpenPrintBill }) {
                             </div>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteProduct(prod.id, prod.name)}
-                            aria-label={`Xóa món ${prod.name}`}
-                            style={{
-                              padding: '6px',
-                              borderRadius: '6px',
-                              backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                              color: '#e74c3c'
-                            }}
-                            title="Xóa món này"
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                            <button
+                              type="button"
+                              onClick={() => openEditProduct(prod)}
+                              aria-label={`Sửa món ${prod.name}`}
+                              style={{
+                                padding: '6px',
+                                borderRadius: '6px',
+                                backgroundColor: 'rgba(184, 107, 43, 0.12)',
+                                color: '#B86B2B',
+                                border: 'none',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}
+                              title="Sửa tên / giá món"
+                            >
+                              <Pencil size={15} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProduct(prod.id, prod.name)}
+                              aria-label={`Xóa món ${prod.name}`}
+                              style={{
+                                padding: '6px',
+                                borderRadius: '6px',
+                                backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                                color: '#e74c3c',
+                                border: 'none',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}
+                              title="Xóa món này"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1543,6 +1635,171 @@ export default function AdminDashboard({ onExit, onOpenPrintBill }) {
           )}
         </main>
       </div>
+
+      {/* MODAL SỬA THÔNG TIN MÓN */}
+      {editingProduct && (
+        <div
+          onClick={() => setEditingProduct(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(38, 23, 19, 0.55)',
+            zIndex: 120,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-prod-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: '#fff',
+              borderRadius: '16px',
+              width: '100%',
+              maxWidth: '460px',
+              padding: '24px',
+              border: '1px solid #E5DDD3',
+              boxShadow: '0 20px 44px rgba(0,0,0,0.22)'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <h3 id="edit-prod-title" style={{ fontSize: '17px', fontWeight: 800, color: '#3E2723' }}>
+                Sửa thông tin món #{editingProduct.id}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingProduct(null)}
+                aria-label="Đóng cửa sổ sửa món"
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '50%',
+                  border: '1px solid #E5DDD3',
+                  backgroundColor: '#FAF4EB',
+                  color: '#3E2723',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditProduct} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#3E2723', display: 'block', marginBottom: '4px' }}>
+                  Tên món *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingProduct.name}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #E5DDD3', fontSize: '13.5px' }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#3E2723', display: 'block', marginBottom: '4px' }}>
+                    Danh mục
+                  </label>
+                  <select
+                    value={editingProduct.category_id}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, category_id: Number(e.target.value) })}
+                    style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #E5DDD3', fontSize: '13.5px' }}
+                  >
+                    {adminData?.categories?.map(c => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#3E2723', display: 'block', marginBottom: '4px' }}>
+                    Giá bán (VNĐ) *
+                  </label>
+                  <input
+                    type="number"
+                    min="1000"
+                    step="1000"
+                    required
+                    value={editingProduct.price}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, price: e.target.value })}
+                    style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #E5DDD3', fontSize: '13.5px' }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#3E2723', display: 'block', marginBottom: '4px' }}>
+                  Link ảnh (URL)
+                </label>
+                <input
+                  type="text"
+                  value={editingProduct.image_url}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, image_url: e.target.value })}
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #E5DDD3', fontSize: '13.5px' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#3E2723', display: 'block', marginBottom: '4px' }}>
+                  Mô tả món
+                </label>
+                <textarea
+                  rows={2}
+                  value={editingProduct.description}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #E5DDD3', fontSize: '13.5px', resize: 'vertical' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => setEditingProduct(null)}
+                  style={{
+                    padding: '9px 16px',
+                    borderRadius: '999px',
+                    border: '1px solid #E5DDD3',
+                    backgroundColor: '#FAF4EB',
+                    color: '#3E2723',
+                    fontWeight: 700,
+                    fontSize: '13px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  style={{
+                    padding: '9px 20px',
+                    borderRadius: '999px',
+                    border: 'none',
+                    backgroundColor: '#d35400',
+                    color: '#fff',
+                    fontWeight: 700,
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    opacity: savingEdit ? 0.7 : 1
+                  }}
+                >
+                  {savingEdit ? 'Đang lưu...' : 'Lưu thay đổi'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
