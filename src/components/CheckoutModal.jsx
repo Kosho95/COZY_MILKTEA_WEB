@@ -35,6 +35,7 @@ export default function CheckoutModal({
   const [rememberInfo, setRememberInfo] = useState(() => Boolean(savedPhone || savedName || savedAddress));
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [consentError, setConsentError] = useState('');
+  const [orderError, setOrderError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderResult, setOrderResult] = useState(null); // { order_id, ... }
 
@@ -98,6 +99,7 @@ export default function CheckoutModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     setConsentError('');
+    setOrderError(null);
 
     if (!customerName.trim() || !customerPhone.trim()) {
       alert('Vui lòng điền Họ tên và Số điện thoại!');
@@ -164,7 +166,10 @@ export default function CheckoutModal({
       });
       onOrderSuccess && onOrderSuccess();
     } else {
-      alert(result.message || 'Không thể tạo đơn hàng. Vui lòng thử lại!');
+      setOrderError({
+        message: result.message || 'Không thể tạo đơn hàng. Vui lòng thử lại!',
+        isOffline: Boolean(result.isOffline),
+      });
     }
   };
 
@@ -853,6 +858,24 @@ export default function CheckoutModal({
               backgroundColor: 'var(--bg-surface)',
               flexShrink: 0
             }}>
+              {orderError && (
+                <div
+                  role="alert"
+                  style={{
+                    marginBottom: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    backgroundColor: orderError.isOffline ? '#FFF4E5' : '#FFEBEE',
+                    border: `1px solid ${orderError.isOffline ? '#F5C27A' : '#EF9A9A'}`,
+                    color: orderError.isOffline ? '#7A4B00' : '#B42318',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {orderError.message}
+                </div>
+              )}
               <button
                 type="submit"
                 disabled={isSubmitting}
